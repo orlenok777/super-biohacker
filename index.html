@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Biohacker V3</title>
+    <!-- Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap"
+        rel="stylesheet">
+    <!-- Sub-resources -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- TensorFlow.js and COCO-SSD -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
+</head>
+
+<body>
+    <div class="hacker-overlay"></div>
+
+    <!-- Settings Button -->
+    <button id="settings-btn" class="icon-btn" title="Настройки">⚙️</button>
+
+    <div class="container">
+        <!-- AI Dialogue Panel -->
+        <aside class="panel ai-log-panel">
+            <h2 class="panel-title">AI LOG</h2>
+            <div id="ai-log" class="log-container">
+                <p class="system-msg">Система инициализирована. Ожидание камеры...</p>
+            </div>
+
+            <div class="stat-box mt-20">
+                <span class="stat-label">ОСВЕЩЕНИЕ (ЗРЕНИЕ)</span>
+                <span id="light-display" class="stat-value">АНАЛИЗ...</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">ОСАНКА (РАССТОЯНИЕ)</span>
+                <span id="posture-display" class="stat-value">АНАЛИЗ...</span>
+            </div>
+        </aside>
+
+        <!-- Main Camera View -->
+        <main class="camera-container">
+            <div class="hud">
+                <div class="hud-corner top-left"></div>
+                <div class="hud-corner top-right"></div>
+                <div class="hud-corner bottom-left"></div>
+                <div class="hud-corner bottom-right"></div>
+                <div class="crosshair"></div>
+                <div id="status-overlay" class="status-overlay">СТАТУС: ОЖИДАНИЕ</div>
+                <canvas id="detection-canvas" class="overlay-canvas"></canvas>
+            </div>
+            <video id="webcam" autoplay playsinline muted></video>
+        </main>
+
+        <!-- Stats Panel -->
+        <aside class="panel stats-panel">
+            <h2 class="panel-title">БИОМЕТРИЯ</h2>
+            <div class="stats-scroll">
+
+                <!-- LEVEL SYSTEM (V3) -->
+                <div class="stat-box level-box">
+                    <div class="level-indicator">
+                        <svg viewBox="0 0 100 100" class="level-svg">
+                            <circle class="level-bg" cx="50" cy="50" r="45"></circle>
+                            <circle class="level-progress" id="xp-ring" cx="50" cy="50" r="45"></circle>
+                        </svg>
+                        <div class="level-text">
+                            <span class="lvl-label">LVL</span>
+                            <span id="level-display" class="lvl-value">1</span>
+                        </div>
+                    </div>
+                    <div id="rank-display" class="rank-title">NOVICE HACKER</div>
+                </div>
+
+                <div class="stat-box">
+                    <span class="stat-label">ОЧКИ ЭВОЛЮЦИИ (XP)</span>
+                    <span id="score-display" class="stat-value highlight">0</span>
+                </div>
+
+                <div class="stat-box">
+                    <span class="stat-label">ВОДА</span>
+                    <span id="water-display" class="stat-value highlight-blue">0 МЛ</span>
+                </div>
+
+                <div class="stat-box warning-box">
+                    <span class="stat-label">ОБЕЗВОЖИВАНИЕ</span>
+                    <div class="progress-bar-container">
+                        <div id="dehydration-bar" class="progress-bar"></div>
+                    </div>
+                </div>
+
+                <div class="stat-box mt-20">
+                    <span class="stat-label">ГЛУБОКАЯ РАБОТА</span>
+                    <span id="deepwork-display" class="stat-value highlight">0 МИН</span>
+                </div>
+            </div>
+
+            <button id="start-btn" class="cyber-button">АКТИВИРОВАТЬ</button>
+        </aside>
+    </div>
+
+    <!-- Hidden canvas for motion & light detection -->
+    <canvas id="motion-canvas" style="display:none;"></canvas>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal hidden">
+        <div class="modal-content panel">
+            <h2 class="panel-title">НАСТРОЙКИ СЕНСОРОВ</h2>
+            <p style="color:#aaa; font-size:12px; margin-bottom: 15px; text-align: center;">Активация модулей ИИ.
+                Отключите ненужные для экономии CPU.</p>
+            <div class="settings-grid" id="settings-container">
+                <!-- Toggles injected by app.js -->
+            </div>
+            <div style="text-align: center;">
+                <button id="close-settings" class="cyber-button mt-20" style="padding: 10px 30px;">СОХРАНИТЬ
+                    ПРОТОКОЛ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stretch Roulette Modal -->
+    <div id="stretch-modal" class="modal hidden">
+        <div class="modal-content panel" style="text-align: center; max-width: 400px;">
+            <h2 class="panel-title" style="color:var(--neon-blue);">ВРЕМЯ РАЗМИНКИ</h2>
+            <div style="width: 200px; height: 200px; margin: 0 auto;">
+                <svg viewBox="0 0 100 100" stroke="var(--neon-green)" stroke-width="4" stroke-linecap="round"
+                    fill="none" id="stretch-svg">
+                    <!-- Base body -->
+                    <circle cx="50" cy="20" r="10" />
+                    <line x1="50" y1="30" x2="50" y2="60" />
+                    <line x1="50" y1="60" x2="35" y2="90" />
+                    <line x1="50" y1="60" x2="65" y2="90" />
+                    <!-- Arms getting animated in CSS/JS -->
+                    <line id="stretch-arm-l" x1="50" y1="40" x2="20" y2="40" />
+                    <line id="stretch-arm-r" x1="50" y1="40" x2="80" y2="40" />
+                </svg>
+            </div>
+            <p style="margin: 15px 0; color: #fff; font-size: 18px;" id="stretch-desc">Потянитесь вверх на 10 секунд!
+            </p>
+            <button id="stretch-done" class="cyber-button" style="width: 100%;">ВЫПОЛНЕНО (+50 XP)</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
